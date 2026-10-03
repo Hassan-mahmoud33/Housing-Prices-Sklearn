@@ -13,7 +13,7 @@
 
 A complete machine learning pipeline for predicting house sale prices, built on the classic Kaggle **House Prices - Advanced Regression Techniques** competition dataset. The project covers the full workflow from raw data to a submission-ready model: cleaning, outlier handling, feature engineering, model training, evaluation, and final predictions — plus a live FastAPI service with a web form for interactive predictions.
 
-📊 **Competition result:** ranked **1274 / 3500** on the public leaderboard.
+📊 **Competition result:** ranked **1290 / 3500** on the public leaderboard.
 
 ---
 
