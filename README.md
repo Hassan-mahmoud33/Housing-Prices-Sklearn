@@ -11,9 +11,9 @@
 ![Docker](https://img.shields.io/badge/Docker-Container-2496ED?logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
-A complete machine learning pipeline for predicting house sale prices, built on the classic Kaggle **House Prices - Advanced Regression Techniques** competition dataset. The project covers the full workflow from raw data to a submission-ready model: cleaning, outlier handling, feature engineering, model training, evaluation, and final predictions — plus a live FastAPI service with a web form for interactive predictions.
+A house price prediction project using the Kaggle **House Prices - Advanced Regression Techniques** dataset.
 
-📊 **Competition result:** ranked **1290 / 3500** on the public leaderboard.
+The project includes data analysis, cleaning, feature engineering, training and comparing regression models, and generating predictions. It also includes a FastAPI application that allows users to enter house details and get price predictions through a web interface.
 
 ---
 
@@ -23,8 +23,9 @@ A complete machine learning pipeline for predicting house sale prices, built on 
 - [Project Structure](#project-structure)
 - [Workflow](#workflow)
 - [Feature Engineering](#feature-engineering)
-- [Models](#models)
-- [Web API & Demo](#web-api--demo)
+- [Model Training and Selection](#model-training-and-selection)
+- [Hyperparameter Optimization](#hyperparameter-optimization)
+- [Web API](#web-api)
 - [Installation](#installation)
 - [How to Run](#how-to-run)
 - [Running with Docker](#running-with-docker)
@@ -36,141 +37,216 @@ A complete machine learning pipeline for predicting house sale prices, built on 
 
 ## Overview
 
-The goal of this project is to predict the final sale price of residential homes in Ames, Iowa, based on 79 explanatory variables describing almost every aspect of the property (lot size, quality, condition, basement, garage, and more).
+The dataset contains information about residential houses in Ames, Iowa, with 79 explanatory variables describing different property characteristics.
 
-The notebook works in stages, each saved as a separate file, so every step of the pipeline is easy to follow, re-run, and debug on its own. On top of the modeling pipeline, the project also ships a small FastAPI service with a web form, so the trained model can be tested interactively instead of only through notebook cells.
+The target is `SalePrice`, which represents the final sale price of each house.
+
+The project is divided into six notebooks, covering data exploration, preprocessing, feature engineering, model training, evaluation, and prediction generation.
+
+A FastAPI application is also included to use the trained model for predictions through a simple web form.
 
 ## Project Structure
 
-```
-housing-prices/
+```text
+Housing-Prices-Sklearn/
 │
 ├── api/
-│   └── main.py                       # FastAPI service serving the CatBoost model
+│   └── main.py
 │
 ├── front_end/
-│   └── index.html                    # Web form for interactive predictions
+│   └── index.html
 │
 ├── datasets/
-│   ├── raw/                          # Original competition files
+│   ├── raw/
 │   │   ├── data.csv
 │   │   ├── sample_submission.csv
 │   │   ├── test.csv
 │   │   └── train.csv
 │   │
-│   └── processed/                    # Cleaned & feature-engineered data
-│       ├── cleaned_train_data.csv
+│   └── processed/
 │       ├── cleaned_test_data.csv
-│       ├── final_train.csv
+│       ├── cleaned_train_data.csv
 │       ├── final_test.csv
+│       ├── final_train.csv
 │       ├── model_evaluation_results.csv
 │       └── submission.csv
 │
-├── models/                           # Trained models (saved with joblib)
-│   ├── Linear_Regression_model.pkl
-│   ├── ridge_model.pkl
-│   ├── Random_Forest_Regressor_model.pkl
-│   ├── Gradient_Boosting_Regressor_model.pkl
-│   ├── XGB_Regressor_model.pkl
-│   ├── LGBM_Regressor_model.pkl
+├── models/
 │   ├── Cat_Boost_Regressor_model.pkl
-│   └── feature_config.json           # Default values used by the API for non-input features
+│   ├── Gradient_Boosting_Regressor_model.pkl
+│   ├── LGBM_Regressor_model.pkl
+│   ├── Linear_Regression_model.pkl
+│   ├── Random_Forest_Regressor_model.pkl
+│   ├── XGB_Regressor_model.pkl
+│   ├── feature_configration.json
+│   └── ridge_model.pkl
 │
 ├── notebooks/
-│   ├── 01_EDA_cleaning_train.ipynb   # EDA + cleaning for the training set
-│   ├── 01.2_claning_Test.ipynb       # Cleaning for the test set
-│   ├── 02_feature_engineering.ipynb  # New features + encoding + selection
-│   ├── 03_train_model.ipynb          # Training multiple regression models
-│   ├── 04_Evaluate_models.ipynb      # Comparing models & picking the best one
-│   ├── 05_predictions.ipynb          # Generating the final submission file
-│   └── catboost_info/                # Auto-generated CatBoost training logs
+│   ├── 01_EDA_cleaning_train.ipynb
+│   ├── 01.2_claning_Test.ipynb
+│   ├── 02_feature_engineering.ipynb
+│   ├── 03_train_model.ipynb
+│   ├── 04_Evaluate_models.ipynb
+│   ├── 05_predictions.ipynb
+│   └── catboost_info/
 │
-├── Dockerfile
 ├── .dockerignore
+├── Dockerfile
 └── requirements.txt
 ```
 
 ## Workflow
 
-The pipeline is split into five main notebooks, run in this order:
+The project is organized into six notebooks:
 
-1. **`01_EDA_cleaning_train.ipynb`** – Exploratory data analysis on the training set, handling missing values (both by filling and by dropping high-null columns like `Alley`, `Fence`, `MiscFeature`, `MasVnrType`, `FireplaceQu`), detecting and removing outliers (e.g. abnormal `LotFrontage` and `BsmtFinSF1` values), and applying a log transformation (`log1p`) to `SalePrice` to reduce skewness.
-2. **`01.2_claning_Test.ipynb`** – The same cleaning logic applied to the test set, using statistics (mode, median) learned from the training data to avoid data leakage.
-3. **`02_feature_engineering.ipynb`** – Creating new, more informative features from the existing ones, one-hot encoding categorical columns, and selecting the most relevant features with `SelectPercentile`.
-4. **`03_train_model.ipynb`** – Training several regression models on the processed data.
-5. **`04_Evaluate_models.ipynb`** – Comparing model performance and choosing the best one.
-6. **`05_predictions.ipynb`** – Loading the best model and generating the final `submission.csv` file for Kaggle.
+**1. `01_EDA_cleaning_train.ipynb`**
+
+- Exploring the training dataset.
+- Analyzing missing values.
+- Handling missing data.
+- Detecting and removing outliers.
+- Applying `log1p` transformation to `SalePrice`.
+
+**2. `01.2_claning_Test.ipynb`**
+
+Applying the cleaning steps to the test dataset using the corresponding preprocessing approach.
+
+**3. `02_feature_engineering.ipynb`**
+
+- Creating new features from existing columns.
+- Encoding categorical variables.
+- Selecting features using `SelectPercentile`.
+
+**4. `03_train_model.ipynb`**
+
+Training and comparing nine regression models using 5-Fold Cross-Validation, then applying hyperparameter optimization to seven selected models.
+
+**5. `04_Evaluate_models.ipynb`**
+
+Evaluating the trained models and comparing their performance.
+
+**6. `05_predictions.ipynb`**
+
+Using the selected model to generate predictions and save the final `submission.csv` file.
 
 ## Feature Engineering
 
-A set of new features was engineered to capture patterns that aren't obvious from the raw columns alone:
+Several features were created to provide additional information about each property.
 
 | Feature | Description |
 |---|---|
 | `HouseAge` | Age of the house at the time of sale |
-| `TotalSF` | Total square footage (basement + 1st floor + 2nd floor) |
-| `TotalBathrooms` | Combined full and half bathrooms (basement included) |
-| `TotalPorchSF` | Total porch/deck area combined |
-| `NonBedroomRooms` | Rooms above ground excluding bedrooms |
-| `HasGarage` | Whether the house has a garage (1/0) |
-| `HasBasement` | Whether the house has a basement (1/0) |
-| `HasFirePlace` | Whether the house has a fireplace (1/0) |
-| `HasPool` | Whether the house has a pool (1/0) |
-| `YearsSinceRemodel` | Years passed since the last remodel |
-| `GarageAreaPerCar` | Average garage area per car |
+| `TotalSF` | Total area of the basement, first floor, and second floor |
+| `TotalBathrooms` | Total full and half bathrooms, including basement bathrooms |
+| `TotalPorchSF` | Combined porch and deck area |
+| `NonBedroomRooms` | Above-ground rooms excluding bedrooms |
+| `HasGarage` | Indicates whether the house has a garage |
+| `HasBasement` | Indicates whether the house has a basement |
+| `HasFirePlace` | Indicates whether the house has a fireplace |
+| `HasPool` | Indicates whether the house has a pool |
+| `YearsSinceRemodel` | Years since the last remodel |
+| `GarageAreaPerCar` | Garage area divided by the number of cars |
 | `GarageAge` | Age of the garage at the time of sale |
 | `QualityArea` | Overall quality multiplied by living area |
-| `TotalSF_per_Room` | Total square footage divided by number of rooms |
+| `TotalSF_per_Room` | Total square footage divided by the number of rooms |
 
-After checking correlation between features, `HasPool` and `HasFirePlace` were dropped due to high correlation with other existing columns.
+Categorical features were encoded, and feature selection was applied to reduce the number of input features.
 
-## Models
+## Model Training and Selection
 
-The following regression models were trained and compared:
+Nine regression models were initially trained and compared:
 
-- Linear Regression
-- Ridge Regression
-- Random Forest Regressor
-- Gradient Boosting Regressor
-- XGB Regressor
-- LGBM Regressor
+1. Linear Regression
+2. Lasso Regression
+3. Ridge Regression
+4. Decision Tree Regressor
+5. Random Forest Regressor
+6. Gradient Boosting Regressor
+7. XGBoost Regressor
+8. LightGBM Regressor
+9. CatBoost Regressor
+
+The models were evaluated using 5-Fold Cross-Validation with two metrics:
+
+- **R² Score:** Measures how well the model explains the variance in the target.
+- **RMSE:** Measures the prediction error. Lower values indicate better performance.
+
+After the initial comparison, seven models were selected for further tuning.
+
+## Hyperparameter Optimization
+
+`RandomizedSearchCV` was used to search for better hyperparameter combinations for the seven selected models.
+
+The search used:
+
+- 5-Fold Cross-Validation.
+- RMSE as the scoring metric.
+- Randomized hyperparameter combinations.
+
+The selected models were:
+
 - CatBoost Regressor
+- Ridge Regression
+- Gradient Boosting Regressor
+- LightGBM Regressor
+- Linear Regression
+- XGBoost Regressor
+- Random Forest Regressor
 
-📈 **Best performing model:** `CatBoost Regressor`, which had the lowest RMSE / highest R² among all models tested in `04_Evaluate_models.ipynb`. It's also the model used to power the interactive API below.
+**Final Model: CatBoost Regressor**
 
-## Web API & Demo
+CatBoost was selected as the final model based on the reported cross-validation RMSE results. It is also used in the FastAPI application.
 
-A lightweight FastAPI service (`api/main.py`) exposes the trained CatBoost model through a `/predict` endpoint, with a simple HTML form (`front_end/index.html`) served on the same app.
+**Note:** The target variable was transformed using `log1p(SalePrice)`. Therefore, the RMSE values reported during training and hyperparameter optimization are on the log-transformed scale, not the original house price scale.
 
-The full model expects 232 engineered/encoded columns, which isn't practical to fill in by hand. So the API only asks the user for the **15 most influential features** (overall quality, living area, basement/floor area, bathrooms, garage size, year built/remodeled, lot area, neighborhood, and kitchen quality). Every other column is filled in automatically using values learned from the training data:
+## Web API
 
-- Numeric columns → filled with their **median** from `final_train.csv`
-- One-hot encoded categorical columns → filled with their **most frequent category**
+The project includes a FastAPI application in `api/main.py` and a simple HTML interface in `front_end/index.html`.
 
-These defaults, along with the exact column order the model expects, are stored in `models/feature_config.json` and loaded once when the API starts.
+The trained CatBoost model expects 232 features after preprocessing and encoding. Instead of asking users to enter all these values, the web interface collects 15 house-related inputs.
 
-Since the model was trained on `log1p(SalePrice)`, the API applies `np.expm1()` to the raw prediction before returning it, so the response is a real dollar amount.
+The remaining features are filled automatically using default values calculated from `final_train.csv`:
 
-Run it locally with:
+- Numeric features use their median values.
+- One-hot encoded categorical features use their most frequent category values.
+
+The default values and expected feature columns are stored in:
+
+`models/feature_configration.json`
+
+Since the model predicts `log1p(SalePrice)`, `np.expm1()` is applied to convert the prediction back to the original price scale.
+
+To start the API locally:
 
 ```bash
 uvicorn api.main:app --reload
 ```
 
-Then open `http://127.0.0.1:8000` in your browser to use the form.
+Open the following address in your browser:
+
+```text
+http://127.0.0.1:8000
+```
 
 ## Installation
 
-Clone the repository and install the required dependencies:
+Clone the repository:
 
 ```bash
-git clone https://github.com/<your-username>/housing-prices.git
-cd housing-prices
+git clone https://github.com/Hassan-mahmoud33/Housing-Prices-Sklearn.git
+
+cd Housing-Prices-Sklearn
+```
+
+Install the dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-**requirements.txt**
-```
+**Main dependencies:**
+
+```text
 pandas==3.0.5
 numpy==2.5.1
 matplotlib==3.11.1
@@ -186,19 +262,35 @@ uvicorn
 
 ## How to Run
 
-Run the notebooks in order from the `notebooks/` folder:
+Run the notebooks in the following order:
 
+```text
+01_EDA_cleaning_train.ipynb
+        ↓
+01.2_claning_Test.ipynb
+        ↓
+02_feature_engineering.ipynb
+        ↓
+03_train_model.ipynb
+        ↓
+04_Evaluate_models.ipynb
+        ↓
+05_predictions.ipynb
 ```
-01_EDA_cleaning_train.ipynb   →   01.2_claning_Test.ipynb   →   02_feature_engineering.ipynb   →   03_train_model.ipynb   →   04_Evaluate_models.ipynb   →   05_predictions.ipynb
+
+The processed datasets are saved in `datasets/processed/`.
+
+The final predictions are saved in:
+
+```text
+datasets/processed/submission.csv
 ```
 
-Each notebook reads its input from `datasets/raw/` or `datasets/processed/` (depending on the stage) and writes its output back to `datasets/processed/`. The final submission file will be generated at `datasets/processed/submission.csv`, ready to upload to Kaggle.
-
-> **Note:** The code automatically detects whether it's running inside a Kaggle notebook (`/kaggle/input`) or locally, and adjusts the data paths accordingly — no manual path changes needed.
+The notebooks also check whether the environment is running on Kaggle or locally and select the appropriate data path.
 
 ## Running with Docker
 
-The API can also be run inside a Docker container, without installing anything locally besides Docker itself.
+The API can also be run using Docker.
 
 Build the image:
 
@@ -212,22 +304,38 @@ Run the container:
 docker run -p 8000:8000 housing-price-api
 ```
 
-Then open `http://localhost:8000` in your browser — same form, running inside the container.
+Open:
+
+```text
+http://localhost:8000
+```
+
+to access the web interface.
 
 ## Results
 
-- Leaderboard position: **1274 out of 3500** participants.
-- Best model: **CatBoost Regressor**.
-- Full comparison of all trained models is available in `datasets/processed/model_evaluation_results.csv`.
+- **Initial Models:** 9 regression models.
+- **Optimized Models:** 7 regression models.
+- **Validation:** 5-Fold Cross-Validation.
+- **Optimization:** RandomizedSearchCV.
+- **Final Model:** CatBoost Regressor.
+- **Evaluation Metrics:** R² Score and RMSE.
+
+Model evaluation results are saved in:
+
+`datasets/processed/model_evaluation_results.csv`
 
 ## Tech Stack
 
-- **Language:** Python
-- **Data handling:** Pandas, NumPy
+- **Programming Language:** Python
+- **Data Processing:** Pandas, NumPy
 - **Visualization:** Matplotlib, Seaborn
 - **Machine Learning:** Scikit-learn, XGBoost, LightGBM, CatBoost
-- **Model persistence:** Joblib
-- **API & Deployment:** FastAPI, Uvicorn, Docker
+- **Feature Selection:** SelectPercentile
+- **Hyperparameter Tuning:** RandomizedSearchCV
+- **Model Saving:** Joblib
+- **API:** FastAPI, Uvicorn
+- **Deployment:** Docker
 
 ## License
 
